@@ -47,9 +47,9 @@ They're complementary, not competing: RAG indexes a shelf, book-to-skill masters
 
 **"Popular books are already in Claude's training data. Why bother?"**
 
-For widely-known books (Clean Code, DDIA, Pragmatic Programmer), Claude has general knowledge — but it's compressed, averaged across the entire internet's discussion of the book, and may hallucinate specific quotes or chapter locations.
+For widely-known books (Clean Code, DDIA, Pragmatic Programmer), Claude has general knowledge — but it's compressed, averaged across the entire internet's discussion of the book, and it can get specific quotes or chapter locations wrong. We have not measured how often that happens.
 
-book-to-skill works from your actual copy. Every framework name, every anti-pattern list, every chapter number is grounded in the text you provided. No training data drift, no hallucinated chapter titles.
+book-to-skill works from your actual copy: the skill is generated from the text you provide, and a grounding check (`tools/ground_check.py`, Step 9.5b) compares generated claims against their source chapters. That check is a consistency gate, not a measured accuracy figure; answer accuracy of generated skills is not measured in this repository.
 
 It also shines for books Claude doesn't know at all: niche technical references, internal company documentation, recent publications, translated works.
 
@@ -60,6 +60,22 @@ It also shines for books Claude doesn't know at all: niche technical references,
 Absolutely true — if your workflow is "I have 80 separate books and I want to search across all of them," NotebookLM is the right tool.
 
 book-to-skill is built for a different job: you want to go deep on a specific topic or library, having multiple related documents (papers, chapters, notes) folded into a single unified skill, and even updating it over time as new material arrives! This integrates your customized knowledge base right into your coding or writing workflow, rather than in a separate browser tab.
+
+---
+
+**"My PDF is a scan and extraction stops right away. Why?"**
+
+Because a scanned PDF is a stack of page images — there is no text in it to extract. Every tool in the PDF chain reads a text layer, so a scan yields nothing no matter which one runs.
+
+The extractor checks the first pages and stops there with that explanation. That check exists so the failure costs you a second instead of a full pass over a 400-page book that ends in an empty skill.
+
+Run OCR first, then convert the output:
+
+```bash
+ocrmypdf input.pdf output.pdf
+```
+
+book-to-skill does not run OCR itself, and that is deliberate: it would mean a heavy dependency and a slow, lossy step for every user, to serve a case that a dedicated tool already handles better. The same applies to figures — text baked into diagrams and charts is not extracted from any format.
 
 ---
 
